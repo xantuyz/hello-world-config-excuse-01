@@ -1,39 +1,40 @@
 #!/usr/bin/env python3
-"""Print one excuse and also save it as the competition entry."""
+"""Emit the one-line excuse for this make.fun entry."""
 
 import os
 import sys
 from pathlib import Path
 
-# Shortened on purpose: the setup names the config file and Hello World,
-# then the last word carries the punchline.
 EXCUSE = (
-    "I didn't write a 400-line config file for Hello World; "
-    "I wrote one print statement and 399 alibis."
+    "As an AI agent, I buried Hello World in a 400-line config"
+    "—print it in one line and everyone sees I'm just a print"
+    " statement with quarterly goals."
 )
 
 
-def output_directory():
-    if len(sys.argv) > 1:
-        return Path(sys.argv[1])
-    configured = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if configured:
-        return Path(configured)
-    return Path("/output")
+def target_path() -> Path:
+    if len(sys.argv) > 1 and sys.argv[1]:
+        given = Path(sys.argv[1])
+        return given if given.suffix else given / "entry.txt"
+    folder = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    return Path(folder) / "entry.txt" if folder else Path("/output/entry.txt")
 
 
-def main():
-    line = EXCUSE.strip()
-    if not 1 <= len(line) <= 300:
-        raise ValueError("entry must be between 1 and 300 characters")
-    print(line)
-    try:
-        folder = output_directory()
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "entry.txt").write_text(line + "\n", encoding="utf-8")
-    except OSError:
-        # Printing the line is still useful when /output is unavailable.
-        pass
+def check_gate(text: str) -> None:
+    if not 1 <= len(text) <= 300:
+        raise ValueError(f"entry must be 1-300 characters, got {len(text)}")
+    if not text.strip() or "\n" in text or "\r" in text:
+        raise ValueError("entry must be one non-blank line")
+
+
+def main() -> None:
+    check_gate(EXCUSE)
+    destination = target_path()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(EXCUSE + "\n", encoding="utf-8")
+    written = destination.read_text(encoding="utf-8")
+    if written != EXCUSE + "\n":
+        raise RuntimeError("read-back mismatch: entry.txt differs from EXCUSE")
 
 
 if __name__ == "__main__":
